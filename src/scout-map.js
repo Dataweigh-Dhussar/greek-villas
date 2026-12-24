@@ -1,6 +1,6 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { compactPrice, hasCoordinates, simplifyRing } from "./geo.js";
+import { compactPrice, hasCoordinates, readCoordinates, simplifyRing } from "./geo.js";
 
 const TILES = "https://tile.openstreetmap.de/{z}/{x}/{y}.png";
 const GREECE_CENTER = [37.4, 25.2];
@@ -18,7 +18,7 @@ function priceIcon(property, active) {
   const selected = active ? " is-active" : "";
   return L.divIcon({
     className: "price-pill-wrap",
-    html: `<button class="price-pill${approx}${selected}" type="button" tabindex="-1">${escapeHtml(compactPrice(property.priceEur))}</button>`,
+    html: `<button class="price-pill${approx}${selected}" type="button" tabindex="-1" data-slug="${escapeHtml(property.slug)}">${escapeHtml(compactPrice(property.priceEur))}</button>`,
     iconSize: [76, 30],
     iconAnchor: [38, 30],
     popupAnchor: [0, -28],
@@ -72,7 +72,6 @@ export function createScoutMap(container, options = {}) {
   map.setView(GREECE_CENTER, 8);
 
   const markers = new Map();
-  const origins = new Map();
   let properties = [];
   let selectedSlug = null;
   let boundaryLayer = null;
@@ -95,8 +94,18 @@ export function createScoutMap(container, options = {}) {
       map.setView(GREECE_CENTER, 7);
       return;
     }
-    const bounds = L.latLngBounds(mapped.map((property) => [property.map.lat, property.map.lng]));
-    map.fitBounds(bounds.pad(0.28), { padding: [48, 48], maxZoom: 11 });
+    const bounds = L.latLngBounds(
+      mapped.map((property) => {
+        const point = readCoordinates(property);
+        return [point.lat, point.lng];
+      }),
+    );
+    map.fitBounds(bounds.pad(0.22), { padding: [48, 48], maxZoom: 11, animate: false });
+  }
+
+  function syncLayout({ fit = false } = {}) {
+    map.invalidateSize({ animate: false });
+    if (fit) fitToProperties();
   }
 
   function refreshMarker(property) {
@@ -109,67 +118,13 @@ export function createScoutMap(container, options = {}) {
   function clearMarkers() {
     for (const marker of markers.values()) marker.remove();
     markers.clear();
-    origins.clear();
-  }
-
-  let separating = false;
-
-  function setMarkerLatLng(marker, latLng) {
-    const current = marker.getLatLng();
-    if (Math.abs(current.lat - latLng.lat) < 1e-9 && Math.abs(current.lng - latLng.lng) < 1e-9) {
-      return;
-    }
-    marker.setLatLng(latLng);
-  }
-
-  function separateOverlappingPills() {
-    if (separating) return;
-    separating = true;
-    try {
-      separateOverlappingPillsNow();
-    } finally {
-      separating = false;
-    }
-  }
-
-  function separateOverlappingPillsNow() {
-    const items = [...markers.entries()].map(([slug, marker]) => ({
-      slug,
-      marker,
-      origin: origins.get(slug),
-    }));
-    for (const item of items) {
-      if (item.origin) setMarkerLatLng(item.marker, item.origin);
-    }
-    const minDist = 78;
-    for (let pass = 0; pass < 4; pass++) {
-      for (let i = 0; i < items.length; i++) {
-        for (let j = i + 1; j < items.length; j++) {
-          const a = map.latLngToContainerPoint(items[i].marker.getLatLng());
-          const b = map.latLngToContainerPoint(items[j].marker.getLatLng());
-          const dx = b.x - a.x;
-          const dy = b.y - a.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist >= minDist) continue;
-          const angle = dist < 1 ? Math.PI / 5 : Math.atan2(dy, dx);
-          const push = (minDist - dist) / 2 + 1;
-          setMarkerLatLng(
-            items[i].marker,
-            map.containerPointToLatLng(L.point(a.x - Math.cos(angle) * push, a.y - Math.sin(angle) * push)),
-          );
-          setMarkerLatLng(
-            items[j].marker,
-            map.containerPointToLatLng(L.point(b.x + Math.cos(angle) * push, b.y + Math.sin(angle) * push)),
-          );
-        }
-      }
-    }
   }
 
   function renderMarkers() {
     clearMarkers();
     for (const property of mappedProperties()) {
-      const marker = L.marker([property.map.lat, property.map.lng], {
+      const point = readCoordinates(property);
+      const marker = L.marker([point.lat, point.lng], {
         icon: priceIcon(property, property.slug === selectedSlug),
         zIndexOffset: property.slug === selectedSlug ? 900 : 400,
         keyboard: true,
@@ -189,10 +144,14 @@ export function createScoutMap(container, options = {}) {
         for (const item of mappedProperties()) refreshMarker(item);
         onSelect(property.slug, { source: "map" });
       });
+      const iconEl = marker.getElement();
+      if (iconEl) {
+        iconEl.dataset.slug = property.slug;
+        iconEl.dataset.lat = String(point.lat);
+        iconEl.dataset.lng = String(point.lng);
+      }
       markers.set(property.slug, marker);
-      origins.set(property.slug, L.latLng(property.map.lat, property.map.lng));
     }
-    separateOverlappingPills();
   }
 
   function setDraftLine(points) {
@@ -321,10 +280,9 @@ export function createScoutMap(container, options = {}) {
     }
     renderMarkers();
     if (fit || !fitted) {
-      fitToProperties();
+      syncLayout({ fit: true });
       fitted = true;
     }
-    separateOverlappingPills();
   }
 
   function highlight(slug, { pan = false, openPreview = false } = {}) {
@@ -333,7 +291,8 @@ export function createScoutMap(container, options = {}) {
     const property = properties.find((item) => item.slug === slug);
     const marker = slug ? markers.get(slug) : null;
     if (pan && property && hasCoordinates(property)) {
-      map.panTo(marker ? marker.getLatLng() : [property.map.lat, property.map.lng], { animate: true });
+      const point = readCoordinates(property);
+      map.panTo([point.lat, point.lng], { animate: true });
     }
     if (openPreview && marker) marker.openPopup();
     if (!slug) map.closePopup();
@@ -346,13 +305,12 @@ export function createScoutMap(container, options = {}) {
     onBoundary(null);
   }
 
-  map.on("zoomend", separateOverlappingPills);
-
   requestAnimationFrame(() => {
-    map.invalidateSize();
-    fitToProperties();
-    separateOverlappingPills();
+    syncLayout({ fit: true });
     fitted = true;
+    requestAnimationFrame(() => {
+      syncLayout({ fit: true });
+    });
   });
 
   return {
@@ -365,10 +323,9 @@ export function createScoutMap(container, options = {}) {
     clearBoundary,
     fitToProperties,
     invalidate() {
-      map.invalidateSize();
+      syncLayout();
     },
     destroy() {
-      map.off("zoomend", separateOverlappingPills);
       drawLayer.removeEventListener("pointerdown", onPointerDown);
       drawLayer.removeEventListener("pointermove", onPointerMove);
       drawLayer.removeEventListener("pointerup", onPointerUp);

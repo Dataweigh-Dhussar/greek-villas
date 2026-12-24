@@ -1,6 +1,6 @@
 import "./styles.css";
 import { createLightbox } from "./lightbox.js";
-import { hasCoordinates, pointInPolygon } from "./geo.js";
+import { hasCoordinates, pointInPolygon, readCoordinates } from "./geo.js";
 import { mapLegendHtml, renderMap } from "./map.js";
 import {
   getReaction,
@@ -224,8 +224,9 @@ function mappedCountLabel(visible, total, unmapped) {
 function visibleMapProperties() {
   return data.properties.filter((property) => {
     if (!mapBoundary) return true;
-    if (!hasCoordinates(property)) return false;
-    return pointInPolygon(property.map.lat, property.map.lng, mapBoundary);
+    const point = readCoordinates(property);
+    if (!point) return false;
+    return pointInPolygon(point.lat, point.lng, mapBoundary);
   });
 }
 

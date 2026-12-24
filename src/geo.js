@@ -1,7 +1,13 @@
+export function readCoordinates(property) {
+  const lat = Number(property?.map?.lat);
+  const lng = Number(property?.map?.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return { lat, lng };
+}
+
 export function hasCoordinates(property) {
-  const lat = property?.map?.lat;
-  const lng = property?.map?.lng;
-  return Number.isFinite(lat) && Number.isFinite(lng);
+  return readCoordinates(property) != null;
 }
 
 export function pointInPolygon(lat, lng, ring) {
