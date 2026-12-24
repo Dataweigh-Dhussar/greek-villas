@@ -15,4 +15,4 @@ npm install
 npm run dev
 ```
 
-The app runs at `http://127.0.0.1:4173`. Property pages live at `/property/<slug>`. Locally, ingest accepts the development fallback token when `INGEST_API_TOKEN` is unset.
+The app runs at `http://127.0.0.1:4173`. Property pages live at `/property/<slug>`. The map view lives at `/map`, with a synced list and draw-to-filter. Locally, ingest accepts the development fallback token when `INGEST_API_TOKEN` is unset.
