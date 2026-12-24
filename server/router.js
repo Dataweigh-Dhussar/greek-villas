@@ -2,6 +2,7 @@ import { timingSafeEqual, randomUUID } from "node:crypto";
 import { requireIdentity } from "../cursor/identity.js";
 import { sql } from "./db.js";
 import { priceLabel, specLine } from "./format.js";
+import { getNearby, normalizeNearbyOverride } from "./nearby.js";
 
 const MAX_BODY_BYTES = 6_000_000;
 const MAX_IMAGE_BYTES = 2_500_000;
@@ -306,6 +307,10 @@ async function upsertProperty(body) {
     agencyShort: asText(body.agencyShort, 80) || agency,
     overview,
     researchedBy: normalizeResearchedBy(body.researchedBy),
+    nearbyOverride:
+      body.nearby === undefined && body.nearbyOverride === undefined
+        ? previous.nearbyOverride ?? null
+        : normalizeNearbyOverride(body.nearby ?? body.nearbyOverride),
   };
 
   const orderRows = await sql("select coalesce(max(sort_order), 0) as max_order from properties");
@@ -365,6 +370,7 @@ function integrationPayload(request) {
     endpoints: {
       list: "GET /api/properties",
       property: "GET /api/properties/:slug",
+      nearby: "GET /api/properties/:slug/nearby",
       upsert: "POST /api/properties",
       reaction: "POST /api/properties/:slug/reaction",
       feedback: "GET /api/feedback",
@@ -390,6 +396,7 @@ function integrationPayload(request) {
       blueprints: "optional array of floor-plan images",
       researchedBy: { name: "string", icon: "string", accent: "#RRGGBB" },
       landmarks: "optional array for the island map",
+      nearby: "optional override { kiteBeach, taverna, bakery, beach } with name, distanceKm, url, lat, lng",
     },
   };
 }
@@ -416,6 +423,13 @@ export async function handleApi(request) {
       const property = await getProperty(decodeURIComponent(parts[2]), stage);
       if (!property) return json({ error: "not found" }, 404);
       return json({ property, landmarks: await listLandmarks() });
+    }
+
+    if (request.method === "GET" && parts[1] === "properties" && parts[3] === "nearby" && parts.length === 4) {
+      const property = await getProperty(decodeURIComponent(parts[2]), stage);
+      if (!property) return json({ error: "not found" }, 404);
+      const refresh = url.searchParams.get("refresh") === "1";
+      return json(await getNearby(property, { refresh }));
     }
 
     if (request.method === "POST" && parts[1] === "properties" && parts.length === 2) {
