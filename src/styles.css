@@ -117,6 +117,8 @@ button {
 .home-card-link:focus-visible,
 .photo-button:focus-visible,
 .listing-button:focus-visible,
+.nearby-link:focus-visible,
+.nearby-retry:focus-visible,
 .view-cue:focus-visible,
 .glass-btn:focus-visible,
 .heart-btn:focus-visible,
@@ -140,6 +142,7 @@ button {
 .overview,
 .realtor,
 .facts,
+.nearby,
 .blueprints,
 .map-wrap,
 .site-footer {
@@ -152,6 +155,7 @@ button {
 .overview,
 .realtor,
 .facts,
+.nearby,
 .blueprints,
 .site-footer {
   max-width: calc(var(--measure) + var(--pad) * 2);
@@ -190,6 +194,14 @@ button {
 .spec-line {
   color: var(--muted);
   font-size: 15px;
+}
+
+.nearby-card {
+  margin: 8px 0 0;
+  min-height: 1.2em;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 300;
 }
 
 .price-line {
@@ -246,6 +258,7 @@ button {
 .overview,
 .realtor,
 .facts,
+.nearby,
 .blueprints {
   margin-top: 48px;
 }
@@ -326,6 +339,75 @@ button {
   font-size: 15px;
   font-weight: 300;
   line-height: 1.55;
+}
+
+.nearby-status {
+  margin: 0 0 18px;
+  max-width: 42em;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 300;
+  line-height: 1.55;
+}
+
+.nearby-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.nearby-item dt {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.nearby-item dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 300;
+  line-height: 1.55;
+}
+
+.nearby-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid #e4e4e4;
+}
+
+.nearby-link:hover,
+.nearby-link:active {
+  border-bottom-color: #cfcfcf;
+}
+
+.nearby-km,
+.nearby-missing {
+  color: var(--muted);
+}
+
+.nearby-retry {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 18px;
+  padding: 11px 16px;
+  border: 1px solid #e4e4e4;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.nearby-retry:hover,
+.nearby-retry:active {
+  background: #f7f7f7;
+  border-color: #d8d8d8;
 }
 
 .blueprint-empty {

@@ -6,7 +6,7 @@ A quiet lookbook of shortlisted homes in Greece. Browse large photographs, zoom 
 
 Homes live in the app database. The four original residences are seeded on first start. A connected bot can add or update a home with `POST /api/properties` and `Authorization: Bearer` plus the ingest token. The lookbook is private, so the caller also needs Grok Bot sign-in or an API key that can open the app.
 
-`GET /api/properties`, `GET /api/properties/:slug`, and `GET /api/feedback` return the current shortlist, including whether each home was saved or passed.
+`GET /api/properties`, `GET /api/properties/:slug`, `GET /api/properties/:slug/nearby`, and `GET /api/feedback` return the current shortlist, including whether each home was saved or passed. Nearby looks up the closest kite beach, taverna, bakery, and swimming beach from the pin, with cached OpenStreetMap results. An ingest payload may include optional `nearby` overrides.
 
 ## Develop
 
